@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>VividPlan</title>
+    
+    <!-- PWA / ANDROID ICON SETTINGS -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="assets/icon-512.png">
+    <link rel="apple-touch-icon" href="assets/icon-512.png">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- Ikonite za interfejsot (FontAwesome) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-dark: #2d3436;
+            --text-light: #636e72;
+            --danger: #ff4757;
+            --warning: #ffa502;
+            --success: #2ed573;
+            --shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+            overscroll-behavior-y: none; /* Sprecuva bounce efekt na iPhone */
+        }
+
+        /* Glaven Kontejner */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: #fff;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        @media (min-width: 500px) {
+            .app-container {
+                height: 90vh;
+                border-radius: 30px;
+                margin: 20px;
+            }
+        }
+
+        /* Header */
+        header {
+            background: var(--primary-gradient);
+            padding: 25px 20px;
+            padding-top: env(safe-area-inset-top, 25px); /* Za iPhone Notch */
+            color: white;
+            border-bottom-left-radius: 25px;
+            border-bottom-right-radius: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3);
+            z-index: 10;
+        }
+
+        .header-content { flex: 1; }
+        .logo-area {
+            width: 45px;
+            height: 45px;
+            background: rgba(255,255,255,0.25);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 15px;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+        .logo-area img { width: 100%; height: 100%; object-fit: cover; }
+
+        header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+        header p { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+
+        /* Progress Bar */
+        .progress-wrapper {
+            padding: 0 20px;
+            margin-top: -15px;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 11;
+        }
+        .progress-card {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .progress-bar-bg {
+            flex: 1;
+            height: 8px;
+            background: #f1f2f6;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .progress-text { font-size: 12px; font-weight: bold; color: var(--text-dark); }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            padding: 5px 20px;
+            gap: 10px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        
+        .tab-btn {
+            border: none;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab-btn.active {
+            background: #764ba2;
+            color: white;
+            box-shadow: 0 4px 10px rgba(118, 75, 162, 0.3);
+        }
+
+        /* Task List */
+        .task-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 100px; /* Space for FAB */
+            scroll-behavior: smooth;
+        }
+
+        .task-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border-left: 4px solid transparent;
+            transition: transform 0.2s;
+            position: relative;
+        }
+        
+        .task-card:active { transform: scale(0.98); }
+
+        .task-check {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #dfe6e9;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        
+        .task-card.completed .task-check {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        
+        .task-card.completed .task-title {
+            text-decoration: line-through;
+            color: #b2bec3;
+        }
+        .task-card.completed { opacity: 0.7; }
+
+        .task-content { flex: 1; }
+        .task-title { font-size: 15px; font-weight: 600; color: var(--text-dark); margin-bottom: 4px; line-height: 1.3; }
+        .task-details { font-size: 11px; color: var(--text-light); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        
+        .tag { padding: 2px 6px; border-radius: 4px; background: #f1f2f6; font-weight: 500; }
+        .repeat-icon { color: #6c5ce7; font-weight: bold; background: #f0f0ff; padding: 2px 6px; border-radius: 4px;}
+        
+        .task-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            color: #b2bec3;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 14px;
+        }
+        .edit-btn:hover { color: #0984e3; }
+        .delete-btn:hover { color: var(--danger); }
+
+        /* FAB Button */
+        .fab {
+            position: absolute;
+            bottom: 30px;
+            right: 25px;
+            width: 60px;
+            height: 60px;
+            background: var(--secondary-gradient);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0 8px 20px rgba(255, 154, 158, 0.4);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            transition: transform 0.2s;
+        }
+        .fab:active { transform: scale(0.9); }
+
+        /* Modal */
+        .modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(3px);
+            display: none;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 100;
+        }
+        .modal.active { display: flex; animation: fadeIn 0.2s; }
+
+        .modal-content {
+            background: #fff;
+            width: 100%;
+            max-width: 500px;
+            border-top-left-radius: 25px;
+            border-top-right-radius: 25px;
+            padding: 25px;
+            padding-bottom: 40px; /* Safe area */
+            animation: slideUp 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .form-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .form-header h2 { font-size: 20px; color: var(--text-dark); }
+        .close-modal { border: none; background: #f1f2f6; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12px; color: var(--text-light); margin-bottom: 6px; font-weight: 600; }
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 14px;
+            background: #fdfdfd;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .form-control:focus { border-color: #764ba2; background: #fff; }
+
+        .row { display: flex; gap: 12px; }
+        
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 5px 15px rgba(118, 75, 162, 0.2);
+        }
+
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Toast Notification */
+        .toast {
+            position: absolute;
+            top: 60px; /* Moved down to not cover header */
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 200;
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Toast Notification -->
+        <div id="toast" class="toast">Taskot e зачуван!</div>
+
+        <!-- ZVUCI: Ovde stavi gi tvoite pateki ako imas svoi (pr. assets/zvono.mp3) -->
+        <audio id="sound-bell" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+        <audio id="sound-alarm" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg"></audio>
+        <audio id="sound-melody" src="https://actions.google.com/sounds/v1/cartoon/clown_horn.ogg"></audio>
+        <!--ovde dodadavam svoi zvuci-->
+         <audio id="sound-melody1" src="assets/universfield-1.mp3"></audio>
+         <audio id="sound-melody2" src="assets/universfield-2.mp3"></audio>
+         <audio id="sound-melody3" src="assets/universfield-3.mp3"></audio>
+         <audio id="sound-melody4" src="assets/universfield-4.mp3"></audio>
+         <audio id="sound-melody5" src="assets/universfield-5.mp3"></audio>
+         <audio id="sound-melody6" src="assets/universfield-6.mp3"></audio>
+         <audio id="sound-melody7" src="assets/universfield-7.mp3"></audio>
+
+        <header>
+            <div class="header-content">
+                <h1 id="greeting">Zdravo!</h1>
+                <p id="current-date">Včituvam datum...</p>
+            </div>
+            <!-- LOGO: Ovde sega stoi ikonata sto ja stavivme vo head -->
+            <div class="logo-area">
+                <img src="assets/icon-192.png" alt="Logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/906/906334.png'"> 
+            </div>
+        </header>
+
+        <div class="progress-wrapper">
+            <div class="progress-card">
+                <div class="progress-bar-bg">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-text" id="progress-text">0% Done</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="setFilter('all')">Site</button>
+            <button class="tab-btn" onclick="setFilter('today')">Denes</button>
+            <button class="tab-btn" onclick="setFilter('upcoming')">Idni</button>
+            <button class="tab-btn" onclick="setFilter('overdue')">Docnat</button>
+        </div>
+
+        <div class="task-list" id="task-list">
+            <!-- Listata se polni preku JS -->
+        </div>
+
+        <button class="fab" onclick="openModal()">
+            <i class="fas fa-plus"></i>
+        </button>
+
+        <!-- ADD / EDIT MODAL -->
+        <div class="modal" id="task-modal">
+            <div class="modal-content">
+                <div class="form-header">
+                    <h2 id="modal-title">Nov Task</h2>
+                    <button class="close-modal" onclick="closeModal()">&times;</button>
+                </div>
+
+                <input type="hidden" id="task-id">
+
+                <div class="form-group">
+                    <label>Naslov na taskot / Reminder</label>
+                    <input type="text" id="inp-title" class="form-control" placeholder="Pr: Zemi lekovi...">
+                </div>
+
+                <div class="row">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Vreme</label>
+                        <input type="datetime-local" id="inp-date" class="form-control">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Prioritet</label>
+                        <select id="inp-priority" class="form-control">
+                            <option value="low">Nizok (Zeleno)</option>
+                            <option value="medium">Sreden (Zolto)</option>
+                            <option value="high">Visok (Crveno)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Kategorija</label>
+                        <select id="inp-category" class="form-control">
+                            <option value="Licno">Licno</option>
+                            <option value="Rabota">Rabota</option>
+                            <option value="Doma">Doma</option>
+                            <option value="Zdravje">Zdravje</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group" style="flex: 1;">
+                        <label><i class="fas fa-redo-alt"></i> Povtoruvanje</label>
+                        <select id="inp-repeat" class="form-control">
+                            <option value="0">Bez povtoruvanje</option>
+                            <option value="15">Na sekoi 15 min</option>
+                            <option value="30">Na sekoi 30 min</option>
+                            <option value="45">Na sekoi 45 min</option>
+                            <option value="60">Na sekoj 1 cas</option>
+                            <option value="120">Na sekoi 2 casa</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                      <label><i class="fas fa-music"></i> Zvuk</label>
+                        <select id="inp-sound" class="form-control">
+                             <option value="sound-bell">Prost Bip</option>
+                             <option value="sound-alarm">Alarm Dig.</option>
+                             <option value="sound-melody">Truba</option>
+                             <option value="sound-melody1">Melodija 1</option>
+                             <option value="sound-melody2">Melodija 2</option>
+                             <option value="sound-melody3">Melodija 3</option>
+                             <option value="sound-melody4">Melodija 4</option>
+                             <option value="sound-melody5">Melodija 5</option>
+                             <option value="sound-melody6">Melodija 6</option>
+                            <option value="sound-melody7">Melodija 7</option>
+                          </select>
+                    </div>
+                </div>
+
+                <button class="btn-submit" onclick="saveTask()">Zacuvaj</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG & STATE ---
+        let tasks = JSON.parse(localStorage.getItem('vp_tasks')) || [];
+        let currentFilter = 'all';
+        let editMode = false;
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderHeaderDate();
+            renderList();
+            setInterval(checkReminders, 5000); // Check every 5 seconds for accuracy
+
+            // Allow audio context on first interaction
+            document.body.addEventListener('click', () => {
+                const a = document.getElementById('sound-bell');
+                if(a) { a.muted = true; a.play().then(() => { a.pause(); a.muted = false; }).catch(() => {}); }
+            }, {once: true});
+        });
+
+        // --- CORE LOGIC ---
+
+        function saveTask() {
+            const id = document.getElementById('task-id').value;
+            const title = document.getElementById('inp-title').value;
+            const date = document.getElementById('inp-date').value;
+            const priority = document.getElementById('inp-priority').value;
+            const category = document.getElementById('inp-category').value;
+            const repeat = parseInt(document.getElementById('inp-repeat').value);
+            const sound = document.getElementById('inp-sound').value;
+
+            if(!title) return alert("Vnesi naslov!");
+
+            if(editMode && id) {
+                // UPDATE
+                const index = tasks.findIndex(t => t.id == id);
+                if(index > -1) {
+                    tasks[index] = { ...tasks[index], title, date, priority, category, repeat, sound, notified: false };
+                }
+            } else {
+                // NEW
+                const newTask = {
+                    id: Date.now(),
+                    title, date, priority, category, repeat, sound,
+                    completed: false,
+                    notified: false
+                };
+                tasks.push(newTask);
+            }
+
+            saveToLocal();
+            closeModal();
+            renderList();
+            showToast(editMode ? "Promenite se zacuvani" : "Uspesno dodadeno");
+        }
+
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if(!task) return;
+
+            document.getElementById('task-id').value = task.id;
+            document.getElementById('inp-title').value = task.title;
+            document.getElementById('inp-date').value = task.date;
+            document.getElementById('inp-priority').value = task.priority;
+            document.getElementById('inp-category').value = task.category;
+            document.getElementById('inp-repeat').value = task.repeat;
+            document.getElementById('inp-sound').value = task.sound;
+
+            openModal(true);
+        }
+
+        function deleteTask(id) {
+            if(confirm("Dali si siguren?")) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveToLocal();
+                renderList();
+            }
+        }
+
+        function toggleComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if(task) {
+                task.completed = !task.completed;
+                saveToLocal();
+                renderList();
+            }
+        }
+
+        // --- REMINDER LOGIC ---
+        function checkReminders() {
+            const now = new Date();
+            let changed = false;
+
+            tasks.forEach(task => {
+                if(task.date && !task.completed && !task.notified) {
+                    const taskDate = new Date(task.date);
+                    
+                    // Trigger if time is passed or now
+                    if(now >= taskDate) {
+                        playSound(task.sound);
+                        alert(`⏰ POTSETNIK: ${task.title}`);
+                        
+                        if(task.repeat > 0) {
+                            // Calculate next occurrence
+                            const nextDate = new Date(now.getTime() + task.repeat * 60000);
+                            // Adjust for timezone offset in input field
+                            const offsetDate = new Date(nextDate.getTime() - (nextDate.getTimezoneOffset() * 60000));
+                            
+                            task.date = offsetDate.toISOString().slice(0, 16);
+                            task.notified = false; // Reset so it rings again
+                        } else {
+                            task.notified = true; // Mark as rung
+                        }
+                        changed = true;
+                    }
+                }
+            });
+
+            if(changed) {
+                saveToLocal();
+                renderList();
+            }
+        }
+
+        function playSound(soundId) {
+            const audio = document.getElementById(soundId);
+            if(audio) {
+                audio.currentTime = 0;
+                audio.play().catch(e => console.log("Audio block: Tap screen first"));
+            }
+        }
+
+        // --- UI RENDERING ---
+        function renderList() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+
+            let filtered = tasks;
+            const now = new Date();
+            const todayStr = now.toISOString().split('T')[0];
+
+            if(currentFilter === 'today') {
+                filtered = tasks.filter(t => t.date && t.date.startsWith(todayStr));
+            } else if (currentFilter === 'upcoming') {
+                filtered = tasks.filter(t => t.date && new Date(t.date) > now);
+            } else if (currentFilter === 'overdue') {
+                filtered = tasks.filter(t => t.date && new Date(t.date) < now && !t.completed);
+            }
+
+            // Sort by Date
+            filtered.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+            filtered.forEach(task => {
+                let borderCol = 'transparent';
+                if(task.priority === 'high') borderCol = 'var(--danger)';
+                if(task.priority === 'medium') borderCol = 'var(--warning)';
+                if(task.priority === 'low') borderCol = 'var(--success)';
+
+                const dateObj = new Date(task.date);
+                const timeStr = task.date ? dateObj.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
+                const dateStr = task.date ? dateObj.toLocaleDateString() : '';
+                const repeatBadge = task.repeat > 0 ? `<span class="repeat-icon"><i class="fas fa-sync-alt"></i> ${task.repeat}m</span>` : '';
+
+                const item = document.createElement('div');
+                item.className = `task-card ${task.completed ? 'completed' : ''}`;
+                item.style.borderLeftColor = borderCol;
+                item.innerHTML = `
+                    <div class="task-check" onclick="toggleComplete(${task.id})">
+                        ${task.completed ? '<i class="fas fa-check" style="font-size:12px"></i>' : ''}
+                    </div>
+                    <div class="task-content">
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-details">
+                            <span class="tag">${task.category}</span>
+                            <span><i class="far fa-clock"></i> ${timeStr} <small>${dateStr}</small></span>
+                            ${repeatBadge}
+                        </div>
+                    </div>
+                    <div class="task-actions">
+                        <button class="action-btn edit-btn" onclick="editTask(${task.id})"><i class="fas fa-pencil-alt"></i></button>
+                        <button class="action-btn delete-btn" onclick="deleteTask(${task.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+
+            const total = tasks.length;
+            const done = tasks.filter(t => t.completed).length;
+            const percent = total === 0 ? 0 : Math.round((done/total)*100);
+            document.getElementById('progress-fill').style.width = percent + '%';
+            document.getElementById('progress-text').innerText = `${percent}% Završeno`;
+        }
+
+        // --- HELPERS ---
+        function openModal(isEdit = false) {
+            editMode = isEdit;
+            document.getElementById('modal-title').innerText = isEdit ? 'Editiraj' : 'Nov Task / Reminder';
+            document.getElementById('task-modal').classList.add('active');
+            
+            if(!isEdit) {
+                document.getElementById('task-id').value = '';
+                document.getElementById('inp-title').value = '';
+                document.getElementById('inp-repeat').value = '0';
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('inp-date').value = now.toISOString().slice(0,16);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('task-modal').classList.remove('active');
+        }
+
+        function saveToLocal() {
+            localStorage.setItem('vp_tasks', JSON.stringify(tasks));
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderList();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function renderHeaderDate() {
+            const opts = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('mk-MK', opts);
+            const h = new Date().getHours();
+            let g = "Dobro utro!";
+            if(h >= 12) g = "Dobar den!";
+            if(h >= 19) g = "Dobra vecer!";
+            document.getElementById('greeting').innerText = g;
+        }
+
+        window.onclick = function(event) {
+            if (event.target == document.getElementById('task-modal')) closeModal();
+        }
+    </script>
+</body>
+</html>
